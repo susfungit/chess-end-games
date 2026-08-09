@@ -1,8 +1,10 @@
 import { getCategory, listCategories } from "./categories/index.js";
 import { playMove, randomPuzzle, startPosition } from "./engine.js";
 
+// ︎ forces text presentation — without it, phones render some chess
+// glyphs (notably the pawn) as emoji, which ignore CSS colors.
 const GLYPHS = {
-  K: "♚", Q: "♛", R: "♜", B: "♝", N: "♞", P: "♟",
+  K: "♚︎", Q: "♛︎", R: "♜︎", B: "♝︎", N: "♞︎", P: "♟︎",
 };
 
 const state = {
