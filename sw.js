@@ -14,7 +14,9 @@ self.addEventListener("fetch", (e) => {
     (async () => {
       const cache = await caches.open(CACHE);
       try {
-        const resp = await fetch(e.request);
+        // no-cache: revalidate with the server instead of trusting the HTTP
+        // cache, so a fresh deploy is picked up on the next open.
+        const resp = await fetch(e.request, { cache: "no-cache" });
         cache.put(e.request, resp.clone());
         return resp;
       } catch {
