@@ -178,7 +178,14 @@ export async function playMove(category, goal, playerColor, fen, from, to) {
 // the result away. Among candidates, prefer the one with the most ways to go
 // wrong and the deepest win.
 export async function randomPuzzle(category) {
-  const desiredGoal = Math.random() < 0.5 ? "win" : "draw";
+  // Some endgames only make sense with one goal (KQ vs K is always a win for
+  // the strong side); a category can restrict itself via `goals`.
+  const allowedGoals = category.goals || ["win", "draw"];
+  const desiredGoal = choice(allowedGoals);
+  // How large a share of moves must spoil the result to accept a candidate
+  // immediately. Categories where most moves keep the win (e.g. KQ vs K) set
+  // a lower bar so generation doesn't exhaust all attempts every time.
+  const spoilTarget = category.spoilTarget ?? 0.4;
   const [themeKey, themeName, generator] = choice(category.themes);
 
   let best = null; // {score, fen, goal, keep, count}
@@ -195,7 +202,7 @@ export async function randomPuzzle(category) {
       };
     }
     const goal = data.category;
-    if (!["win", "draw"].includes(goal)) continue; // lost positions are no fun to play
+    if (!allowedGoals.includes(goal)) continue; // lost or off-goal positions are no fun
     const moves = data.moves || [];
     const keep = preservingMoves(goal, moves).length;
     if (keep === 0 || keep === moves.length) continue; // trivial — or impossible
@@ -205,7 +212,7 @@ export async function randomPuzzle(category) {
     if (!best || score > best.score) best = { score, fen, goal, keep, count: moves.length };
     // Good enough to stop early: right goal, a real chance to go wrong, and
     // (for wins) some depth to the winning plan.
-    if (goal === desiredGoal && spoil >= 0.4 && (goal === "draw" || depth >= 10)) break;
+    if (goal === desiredGoal && spoil >= spoilTarget && (goal === "draw" || depth >= 10)) break;
   }
 
   if (!best) return { error: "Could not find an interesting position — try again." };

@@ -6,8 +6,9 @@
 // 7 pieces — curated puzzles and theme generators must stay within that limit.
 
 import { CATEGORY as kingPawn } from "./king_pawn.js";
+import { CATEGORY as queenVsKing } from "./queen_vs_king.js";
 
-const ALL = [kingPawn];
+const ALL = [kingPawn, queenVsKing];
 
 export const listCategories = () =>
   ALL.map(({ id, name, description }) => ({ id, name, description }));
