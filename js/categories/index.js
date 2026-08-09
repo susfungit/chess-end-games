@@ -8,8 +8,9 @@
 import { CATEGORY as kingPawn } from "./king_pawn.js";
 import { CATEGORY as queenVsKing } from "./queen_vs_king.js";
 import { CATEGORY as rookVsKing } from "./rook_vs_king.js";
+import { CATEGORY as rookPawnRook } from "./rook_pawn_rook.js";
 
-const ALL = [kingPawn, queenVsKing, rookVsKing];
+const ALL = [kingPawn, queenVsKing, rookVsKing, rookPawnRook];
 
 export const listCategories = () =>
   ALL.map(({ id, name, description }) => ({ id, name, description }));
