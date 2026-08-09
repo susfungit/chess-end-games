@@ -1,0 +1,336 @@
+import { getCategory, listCategories } from "./categories/index.js";
+import { playMove, randomPuzzle, startPosition } from "./engine.js";
+
+const GLYPHS = {
+  K: "♚", Q: "♛", R: "♜", B: "♝", N: "♞", P: "♟",
+};
+
+const state = {
+  categories: [],
+  category: null,     // selected category id
+  puzzles: [],
+  current: null,      // current puzzle object
+  fen: null,
+  legalMoves: [],     // uci strings for the player's side
+  selected: null,     // selected square name, e.g. "e2"
+  lastMove: [],       // [from, to] square names to highlight
+  checkSquare: null,
+  playing: false,     // accepting player input
+  solved: new Set(),
+  moveLog: [],        // {num, white, black}
+};
+
+const boardEl = document.getElementById("board");
+const statusEl = document.getElementById("status");
+const goalEl = document.getElementById("goal-banner");
+const listEl = document.getElementById("puzzle-list");
+const retryBtn = document.getElementById("retry-btn");
+const nextBtn = document.getElementById("next-btn");
+const randomBtn = document.getElementById("random-btn");
+const categoryEl = document.getElementById("category-select");
+const blurbEl = document.getElementById("category-blurb");
+const movelogEl = document.getElementById("movelog");
+
+// Solved-state is remembered per category.
+function solvedKey(puzzle) {
+  return `${state.category}:${puzzle.id}`;
+}
+
+// ---------- FEN helpers ----------
+
+function piecesFromFen(fen) {
+  const placement = fen.split(" ")[0];
+  const pieces = {}; // square name -> {type: 'K', color: 'white'}
+  let rank = 7, file = 0;
+  for (const ch of placement) {
+    if (ch === "/") { rank--; file = 0; }
+    else if (/\d/.test(ch)) { file += Number(ch); }
+    else {
+      const square = "abcdefgh"[file] + (rank + 1);
+      pieces[square] = {
+        type: ch.toUpperCase(),
+        color: ch === ch.toUpperCase() ? "white" : "black",
+      };
+      file++;
+    }
+  }
+  return pieces;
+}
+
+// ---------- rendering ----------
+
+function renderBoard() {
+  boardEl.innerHTML = "";
+  const pieces = state.fen ? piecesFromFen(state.fen) : {};
+  const flipped = state.current && state.current.player_color === "black";
+  const targets = state.selected
+    ? state.legalMoves.filter((m) => m.startsWith(state.selected)).map((m) => m.slice(2, 4))
+    : [];
+  const movableFrom = new Set(state.legalMoves.map((m) => m.slice(0, 2)));
+
+  for (let row = 0; row < 8; row++) {
+    for (let col = 0; col < 8; col++) {
+      const rank = flipped ? row : 7 - row;
+      const file = flipped ? 7 - col : col;
+      const square = "abcdefgh"[file] + (rank + 1);
+      const cell = document.createElement("div");
+      cell.className = `square ${(rank + file) % 2 ? "light" : "dark"}`;
+      cell.dataset.square = square;
+
+      if (state.lastMove.includes(square)) cell.classList.add("last-move");
+      if (square === state.selected) cell.classList.add("selected");
+      if (square === state.checkSquare) cell.classList.add("check-square");
+
+      const piece = pieces[square];
+      if (piece) {
+        const span = document.createElement("span");
+        span.className = `piece ${piece.color}`;
+        span.textContent = GLYPHS[piece.type];
+        cell.appendChild(span);
+      }
+
+      if (state.playing) {
+        if (targets.includes(square)) {
+          cell.classList.add("target");
+          if (piece) cell.classList.add("capture");
+        } else if (movableFrom.has(square)) {
+          cell.classList.add("selectable");
+        }
+      }
+
+      if (row === 7) {
+        const f = document.createElement("span");
+        f.className = "coord file";
+        f.textContent = square[0];
+        cell.appendChild(f);
+      }
+      if (col === 0) {
+        const r = document.createElement("span");
+        r.className = "coord rank";
+        r.textContent = square[1];
+        cell.appendChild(r);
+      }
+
+      cell.addEventListener("click", () => onSquareClick(square));
+      boardEl.appendChild(cell);
+    }
+  }
+}
+
+function renderPuzzleList() {
+  listEl.innerHTML = "";
+  for (const p of state.puzzles) {
+    const li = document.createElement("li");
+    li.className =
+      (state.current && state.current.id === p.id ? "active " : "") +
+      (state.solved.has(solvedKey(p)) ? "solved" : "");
+    const side = p.player_color === "white" ? "White" : "Black";
+    li.innerHTML = `<div class="p-title">${p.id}. ${p.title}</div>
+      <div class="p-meta">${side} to ${p.goal}</div>`;
+    li.addEventListener("click", () => startPuzzle(p));
+    listEl.appendChild(li);
+  }
+  randomBtn.classList.toggle("active", !!state.current && state.current.id === "random");
+}
+
+function renderMoveLog() {
+  movelogEl.innerHTML = "";
+  for (const entry of state.moveLog) {
+    const li = document.createElement("li");
+    li.innerHTML = `<span>${entry.num}.</span><span>${entry.white || "…"}</span><span>${entry.black || ""}</span>`;
+    movelogEl.appendChild(li);
+  }
+  movelogEl.parentElement.scrollTop = movelogEl.parentElement.scrollHeight;
+}
+
+function setStatus(message, kind) {
+  statusEl.textContent = message || "";
+  statusEl.className = "status" + (kind ? ` ${kind}` : "");
+}
+
+function logMove(san, color) {
+  const last = state.moveLog[state.moveLog.length - 1];
+  if (color === "white") {
+    state.moveLog.push({ num: state.moveLog.length + 1, white: san, black: "" });
+  } else {
+    if (last && !last.black) last.black = san;
+    else state.moveLog.push({ num: state.moveLog.length + 1, white: "…", black: san });
+  }
+  renderMoveLog();
+}
+
+// ---------- interaction ----------
+
+function onSquareClick(square) {
+  if (!state.playing) return;
+  const isTarget =
+    state.selected &&
+    state.legalMoves.some((m) => m.startsWith(state.selected) && m.slice(2, 4) === square);
+  if (isTarget) {
+    submitMove(state.selected, square);
+    return;
+  }
+  const movable = state.legalMoves.some((m) => m.startsWith(square));
+  state.selected = movable && square !== state.selected ? square : null;
+  renderBoard();
+}
+
+async function submitMove(from, to) {
+  state.playing = false;
+  state.selected = null;
+  renderBoard();
+  setStatus("Thinking", "thinking");
+  const data = await playMove(
+    getCategory(state.category),
+    state.current.goal,
+    state.current.player_color,
+    state.fen,
+    from,
+    to
+  );
+  if (data.error) {
+    setStatus(data.error, "error");
+    state.playing = true;
+    renderBoard();
+    return;
+  }
+  applyResponse(data, from, to);
+}
+
+function applyResponse(data, from, to) {
+  const playerColor = state.current.player_color;
+  const engineColor = playerColor === "white" ? "black" : "white";
+
+  if (data.status === "blunder" || data.status === "error") {
+    // Move was rejected; position unchanged.
+    state.fen = data.fen;
+    state.legalMoves = data.legal_moves;
+    state.playing = true;
+    boardEl.classList.add("shake");
+    setTimeout(() => boardEl.classList.remove("shake"), 600);
+    setStatus(data.message, data.status);
+    renderBoard();
+    return;
+  }
+
+  if (data.player_san) logMove(data.player_san, playerColor);
+  if (data.engine_san) logMove(data.engine_san, engineColor);
+
+  state.fen = data.fen;
+  state.legalMoves = data.legal_moves;
+  state.lastMove = data.engine_move || [from, to];
+  state.checkSquare = data.check_square;
+
+  if (data.status === "playing") {
+    state.playing = true;
+    setStatus(data.message);
+  } else {
+    state.playing = false;
+    setStatus(data.message, data.status);
+    if (data.status === "success") {
+      if (state.current.id === "random") {
+        nextBtn.textContent = "🎲 New random position";
+        nextBtn.hidden = false;
+      } else {
+        state.solved.add(solvedKey(state.current));
+        nextBtn.textContent = "Next puzzle";
+        const next = state.puzzles.find((p) => !state.solved.has(solvedKey(p)));
+        nextBtn.hidden = !next;
+      }
+    }
+    retryBtn.hidden = false;
+    renderPuzzleList();
+  }
+  renderBoard();
+}
+
+function startPuzzle(puzzle) {
+  state.current = puzzle;
+  state.moveLog = [];
+  state.selected = null;
+  state.lastMove = [];
+  state.checkSquare = null;
+  retryBtn.hidden = true;
+  nextBtn.hidden = true;
+  renderMoveLog();
+  renderPuzzleList();
+
+  const side = puzzle.player_color === "white" ? "White" : "Black";
+  goalEl.textContent = `${puzzle.title} — ${side} to move and ${puzzle.goal}`;
+  setStatus(puzzle.description);
+
+  const data = startPosition(puzzle.fen, puzzle.goal);
+  state.fen = data.fen;
+  state.legalMoves = data.legal_moves;
+  state.playing = true;
+  renderBoard();
+  // On stacked (mobile) layouts the puzzle picker sits below the board.
+  if (window.innerWidth <= 980) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function newRandomPuzzle() {
+  randomBtn.disabled = true;
+  setStatus("Generating a random position…", "thinking");
+  try {
+    const data = await randomPuzzle(getCategory(state.category));
+    if (data.error) {
+      setStatus(data.error, "error");
+      return;
+    }
+    startPuzzle(data);
+  } finally {
+    randomBtn.disabled = false;
+  }
+}
+
+retryBtn.addEventListener("click", () => startPuzzle(state.current));
+nextBtn.addEventListener("click", () => {
+  if (state.current && state.current.id === "random") {
+    newRandomPuzzle();
+    return;
+  }
+  const next = state.puzzles.find((p) => !state.solved.has(solvedKey(p)));
+  if (next) startPuzzle(next);
+});
+randomBtn.addEventListener("click", newRandomPuzzle);
+
+// ---------- init ----------
+
+function loadCategory(id) {
+  state.category = id;
+  state.current = null;
+  state.fen = null;
+  state.legalMoves = [];
+  state.selected = null;
+  state.lastMove = [];
+  state.checkSquare = null;
+  state.playing = false;
+  state.moveLog = [];
+  retryBtn.hidden = true;
+  nextBtn.hidden = true;
+  goalEl.textContent = "Pick a puzzle to begin";
+  setStatus("");
+  const cat = state.categories.find((c) => c.id === id);
+  blurbEl.textContent = cat ? cat.description : "";
+  renderMoveLog();
+
+  state.puzzles = getCategory(id).puzzles;
+  renderPuzzleList();
+  renderBoard();
+}
+
+(function init() {
+  state.categories = listCategories();
+  for (const c of state.categories) {
+    const opt = document.createElement("option");
+    opt.value = c.id;
+    opt.textContent = c.name;
+    categoryEl.appendChild(opt);
+  }
+  categoryEl.addEventListener("change", () => loadCategory(categoryEl.value));
+  loadCategory(state.categories[0].id);
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+})();

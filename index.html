@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2b2724">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Endgame Trainer</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <h1>Endgame <br>Trainer</h1>
+      <p class="tagline">Perfect-play endgames, courtesy of the Lichess tablebase.</p>
+      <label class="category-label" for="category-select">Endgame type</label>
+      <select id="category-select"></select>
+      <p class="category-blurb" id="category-blurb"></p>
+      <ul id="puzzle-list"></ul>
+      <button id="random-btn" class="random-btn">🎲 Random position</button>
+    </aside>
+
+    <main class="arena">
+      <div class="goal-banner" id="goal-banner">Pick a puzzle to begin</div>
+      <div class="board-wrap">
+        <div id="board" class="board"></div>
+      </div>
+      <div id="status" class="status"></div>
+      <div class="controls">
+        <button id="retry-btn" hidden>Retry puzzle</button>
+        <button id="next-btn" hidden>Next puzzle</button>
+      </div>
+    </main>
+
+    <aside class="movelog-panel">
+      <h2>Moves</h2>
+      <ol id="movelog"></ol>
+    </aside>
+  </div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

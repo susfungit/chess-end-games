@@ -1,0 +1,15 @@
+# macOS
+.DS_Store
+
+# Python (legacy Flask app)
+.venv/
+__pycache__/
+*.pyc
+
+# Superseded Flask version kept only as local reference — delete the folder
+# (or remove this line) if you decide you want it in the repo after all.
+legacy-flask/
+
+# Local tooling artifacts
+.playwright-mcp/
+.claude/
