@@ -76,6 +76,16 @@ function respond(extra, game, status, message) {
   };
 }
 
+// A goal-preserving move for the current position, for the hint feature.
+// Lichess sorts moves best-first, so this is also the *best* such move.
+export async function bestHint(goal, fen) {
+  const data = await probeTablebase(fen);
+  if (!data || !data.moves || !data.moves.length) return null;
+  const keep = preservingMoves(goal, data.moves);
+  const m = (keep.length ? keep : data.moves)[0];
+  return { from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), san: m.san };
+}
+
 // Start (or restart) a game from a FEN; mirrors the old /api/start response.
 export function startPosition(fen, goal) {
   let game;

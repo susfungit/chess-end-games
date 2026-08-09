@@ -1,5 +1,5 @@
 import { getCategory, listCategories } from "./categories/index.js";
-import { playMove, randomPuzzle, startPosition } from "./engine.js";
+import { bestHint, playMove, randomPuzzle, startPosition } from "./engine.js";
 
 // ︎ forces text presentation — without it, phones render some chess
 // glyphs (notably the pawn) as emoji, which ignore CSS colors.
@@ -21,6 +21,7 @@ const state = {
   playing: false,     // accepting player input
   solved: new Set(),
   moveLog: [],        // {num, white, black}
+  hint: null,         // {move: {from, to, san}, stage: 1|2}
 };
 
 const boardEl = document.getElementById("board");
@@ -30,6 +31,7 @@ const listEl = document.getElementById("puzzle-list");
 const retryBtn = document.getElementById("retry-btn");
 const nextBtn = document.getElementById("next-btn");
 const randomBtn = document.getElementById("random-btn");
+const hintBtn = document.getElementById("hint-btn");
 const categoryEl = document.getElementById("category-select");
 const blurbEl = document.getElementById("category-blurb");
 const testBlurbEl = document.getElementById("test-blurb");
@@ -86,6 +88,10 @@ function renderBoard() {
       if (state.lastMove.includes(square)) cell.classList.add("last-move");
       if (square === state.selected) cell.classList.add("selected");
       if (square === state.checkSquare) cell.classList.add("check-square");
+      if (state.hint) {
+        if (square === state.hint.move.from) cell.classList.add("hint");
+        if (state.hint.stage === 2 && square === state.hint.move.to) cell.classList.add("hint");
+      }
 
       const piece = pieces[square];
       if (piece) {
@@ -190,9 +196,38 @@ function onSquareClick(square) {
   renderBoard();
 }
 
+function resetHint() {
+  state.hint = null;
+  hintBtn.textContent = "💡 Hint";
+  hintBtn.disabled = false;
+}
+
+// Two-stage reveal: first show which piece must move, then the full move.
+async function onHint() {
+  if (!state.playing) return;
+  if (!state.hint) {
+    hintBtn.disabled = true;
+    const move = await bestHint(state.current.goal, state.fen);
+    hintBtn.disabled = false;
+    if (!move) {
+      setStatus("Could not fetch a hint — check your connection.", "error");
+      return;
+    }
+    state.hint = { move, stage: 1 };
+    hintBtn.textContent = "💡 Show move";
+    renderBoard();
+  } else if (state.hint.stage === 1) {
+    state.hint.stage = 2;
+    hintBtn.disabled = true;
+    setStatus(`Hint: ${state.hint.move.san}`);
+    renderBoard();
+  }
+}
+
 async function submitMove(from, to) {
   state.playing = false;
   state.selected = null;
+  resetHint();
   renderBoard();
   setStatus("Thinking", "thinking");
   const data = await playMove(
@@ -241,6 +276,7 @@ function applyResponse(data, from, to) {
     setStatus(data.message);
   } else {
     state.playing = false;
+    hintBtn.hidden = true;
     let message = data.message;
     // Test mode: the theme was hidden during play — reveal it now.
     if (state.current.id === "random" && state.current.theme_name) {
@@ -268,6 +304,8 @@ function startPuzzle(puzzle) {
   state.checkSquare = null;
   retryBtn.hidden = true;
   nextBtn.hidden = true;
+  resetHint();
+  hintBtn.hidden = false;
   renderMoveLog();
   renderPuzzleList();
 
@@ -305,6 +343,7 @@ nextBtn.addEventListener("click", () => {
   if (next) startPuzzle(next);
 });
 randomBtn.addEventListener("click", newRandomPuzzle);
+hintBtn.addEventListener("click", onHint);
 
 // ---------- init ----------
 
@@ -320,6 +359,8 @@ function loadCategory(id) {
   state.moveLog = [];
   retryBtn.hidden = true;
   nextBtn.hidden = true;
+  resetHint();
+  hintBtn.hidden = true;
   goalEl.textContent =
     state.mode === "test" ? "Tap 🎲 New position to test yourself" : "Pick a puzzle to begin";
   setStatus("");
