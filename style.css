@@ -250,22 +250,37 @@ button:disabled { opacity: 0.6; cursor: wait; }
 
 .board.shake { animation: shake 0.25s ease-in-out 2; }
 
-/* Stacked layout: board first, then puzzle picker, then move log. The board
-   scales to the viewport via --sq so it always fits without side-scrolling. */
+/* Stacked layout: a slim control bar (category + random) above the board, the
+   board itself, then the puzzle picker and move log. The board scales to the
+   viewport via --sq so it always fits without side-scrolling. The sidebar
+   dissolves (display: contents) so its children can be re-placed in the grid. */
 @media (max-width: 980px) {
   :root { --sq: min(11.7vw, 60px); }
 
   .layout {
-    grid-template-columns: 1fr;
-    gap: 20px;
-    padding: 16px 12px 32px;
+    grid-template-columns: 1fr auto;
+    gap: 14px 10px;
+    padding: 12px 12px 32px;
   }
 
-  .arena { order: -1; }
-  .movelog-panel { order: 3; max-height: none; }
+  .sidebar { display: contents; }
+  .sidebar h1, .tagline, .category-label, .category-blurb { display: none; }
 
-  .sidebar h1 { font-size: 1.1rem; }
-  .sidebar h1 br { display: none; }
+  /* Row 1: dropdown and random button side by side */
+  #category-select { grid-column: 1; order: -2; }
+  #random-btn {
+    grid-column: 2;
+    order: -2;
+    width: auto;
+    margin-top: 0;
+    white-space: nowrap;
+  }
+
+  /* Row 2: the board and everything below it */
+  .arena { grid-column: 1 / -1; order: -1; }
+  #puzzle-list { grid-column: 1 / -1; order: 1; }
+  .movelog-panel { grid-column: 1 / -1; order: 3; max-height: none; }
+
   .goal-banner { font-size: 0.95rem; margin-bottom: 10px; }
   .status { max-width: 94vw; }
 
