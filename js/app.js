@@ -39,9 +39,27 @@ const lessonBtn = document.getElementById("lesson-btn");
 const testBtn = document.getElementById("test-btn");
 const movelogEl = document.getElementById("movelog");
 
-// Solved-state is remembered per category.
+// Solved-state is remembered per category and persisted across sessions.
+const SOLVED_STORE = "endgame-trainer-solved";
+
 function solvedKey(puzzle) {
   return `${state.category}:${puzzle.id}`;
+}
+
+function loadSolved() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(SOLVED_STORE)) || []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveSolved() {
+  try {
+    localStorage.setItem(SOLVED_STORE, JSON.stringify([...state.solved]));
+  } catch {
+    // Private browsing or full storage — progress just won't persist.
+  }
 }
 
 // ---------- FEN helpers ----------
@@ -286,6 +304,7 @@ function applyResponse(data, from, to) {
     // In test mode the 🎲 button is always visible, so no next-button needed.
     if (state.current.id !== "random" && data.status === "success") {
       state.solved.add(solvedKey(state.current));
+      saveSolved();
       nextBtn.textContent = "Next puzzle";
       const next = state.puzzles.find((p) => !state.solved.has(solvedKey(p)));
       nextBtn.hidden = !next;
@@ -385,6 +404,7 @@ function setMode(mode) {
 }
 
 (function init() {
+  state.solved = loadSolved();
   state.categories = listCategories();
   for (const c of state.categories) {
     const opt = document.createElement("option");

@@ -12,8 +12,23 @@ import { choice, themedBoard } from "./categories/base.js";
 
 const TABLEBASE_URL = "https://tablebase.lichess.ovh/standard";
 
+// Tablebase results are immutable, so cache them: retries, hints, and the
+// blunder guard often revisit the same positions. Insertion-ordered Map as a
+// simple LRU; ~500 entries is a few hundred KB at most.
+const PROBE_CACHE = new Map();
+const PROBE_CACHE_MAX = 500;
+
 // Tablebase data for `fen`, or null if the API is unreachable.
 export async function probeTablebase(fen) {
+  // The halfmove clock matters (50-move rule verdicts); only the fullmove
+  // number is irrelevant to the tablebase.
+  const key = fen.split(" ").slice(0, 5).join(" ");
+  if (PROBE_CACHE.has(key)) {
+    const hit = PROBE_CACHE.get(key);
+    PROBE_CACHE.delete(key);
+    PROBE_CACHE.set(key, hit); // refresh recency
+    return hit;
+  }
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 10000);
   try {
@@ -21,7 +36,12 @@ export async function probeTablebase(fen) {
       signal: ctrl.signal,
     });
     if (!resp.ok) return null;
-    return await resp.json();
+    const data = await resp.json();
+    PROBE_CACHE.set(key, data);
+    if (PROBE_CACHE.size > PROBE_CACHE_MAX) {
+      PROBE_CACHE.delete(PROBE_CACHE.keys().next().value);
+    }
+    return data;
   } catch {
     return null;
   } finally {

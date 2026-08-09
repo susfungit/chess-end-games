@@ -20,9 +20,37 @@ import { build, choice, pawns, randInt, sample, sq } from "./base.js";
 
 // Puzzles are ordered by lesson theme; the UI renders one section per
 // contiguous `theme` value, so keep same-theme puzzles adjacent.
+// The rule-of-the-square and triangulation positions were mined by
+// generating candidates and keeping only those whose tablebase move-list
+// matches the theme's signature (e.g. "only the pawn push wins", "only a
+// quiet tempo-losing king move wins").
 const PUZZLES = [
   {
     id: 1,
+    theme: "The rule of the square",
+    title: "Push, don't shepherd",
+    fen: "8/8/8/4P3/2k5/8/8/7K w - - 0 1",
+    player_color: "white",
+    goal: "win",
+    description:
+      "Your king is far away — and the pawn doesn't need it. Count the square: " +
+      "of your four moves, only the pawn push wins. Anything slower and the " +
+      "black king steps inside the square and catches it.",
+  },
+  {
+    id: 2,
+    theme: "The rule of the square",
+    title: "Race into the square",
+    fen: "8/8/2P5/4k3/8/8/1K6/8 b - - 0 1",
+    player_color: "black",
+    goal: "draw",
+    description:
+      "White's king can't help the pawn, so this is a pure footrace. Only two " +
+      "of your eight moves enter the square of the pawn in time — find one and " +
+      "the game is a dead draw.",
+  },
+  {
+    id: 3,
     theme: "Opposition & key squares",
     title: "King on the sixth",
     fen: "4k3/8/4K3/4P3/8/8/8/8 w - - 0 1",
@@ -33,7 +61,7 @@ const PUZZLES = [
       "With the right king moves the pawn will promote by force.",
   },
   {
-    id: 2,
+    id: 4,
     theme: "Opposition & key squares",
     title: "Key squares",
     fen: "8/3k4/8/3K4/8/4P3/8/8 w - - 0 1",
@@ -44,7 +72,7 @@ const PUZZLES = [
       "Use the spare pawn move to win the opposition battle.",
   },
   {
-    id: 3,
+    id: 5,
     theme: "Opposition & key squares",
     title: "Knight-file escort",
     fen: "6k1/8/6K1/6P1/8/8/8/8 w - - 0 1",
@@ -55,7 +83,7 @@ const PUZZLES = [
       "Careful — near the rim there are more drawing traps.",
   },
   {
-    id: 4,
+    id: 6,
     theme: "Opposition & key squares",
     title: "Escort the passer",
     fen: "8/8/8/8/8/4k3/4p3/4K3 b - - 0 1",
@@ -66,7 +94,43 @@ const PUZZLES = [
       "Outflank with your king to force the pawn through.",
   },
   {
-    id: 5,
+    id: 7,
+    theme: "Triangulation",
+    title: "The key-square duel",
+    fen: "8/5k2/4p3/3KP3/8/8/8/8 w - - 0 1",
+    player_color: "white",
+    goal: "win",
+    description:
+      "The pawns are locked, so this is a pure king duel for the key squares. " +
+      "Half of your moves throw the win away — sidestep, don't charge, and " +
+      "Black's king runs out of good squares first.",
+  },
+  {
+    id: 8,
+    theme: "Triangulation",
+    title: "The outflanking march",
+    fen: "3k4/8/2p5/2P5/1K6/8/8/8 w - - 0 1",
+    player_color: "white",
+    goal: "win",
+    description:
+      "Blocked c-pawns, and exactly one of your six moves wins: a king march " +
+      "that looks like it's walking away from the action. Outflank around the " +
+      "edge — the direct route runs into the opposition.",
+  },
+  {
+    id: 9,
+    theme: "Triangulation",
+    title: "Lose a tempo to win",
+    fen: "8/2k5/3p4/2pP4/2P5/3K4/8/8 w - - 0 1",
+    player_color: "white",
+    goal: "win",
+    description:
+      "The pawn chain is frozen and the kings mirror each other — whoever must " +
+      "commit first gives ground. Only one move wins: start the triangle and " +
+      "hand the move back to Black.",
+  },
+  {
+    id: 10,
     theme: "Defending the draw",
     title: "Hold the draw",
     fen: "4k3/8/8/4PK2/8/8/8/8 b - - 0 1",
@@ -77,7 +141,7 @@ const PUZZLES = [
       "Defend precisely — only two of your five legal moves hold.",
   },
   {
-    id: 6,
+    id: 11,
     theme: "Defending the draw",
     title: "The corner fortress",
     fen: "2k5/8/1K6/P7/8/8/8/8 b - - 0 1",
@@ -88,7 +152,7 @@ const PUZZLES = [
       "Exactly one move holds here — find it.",
   },
   {
-    id: 7,
+    id: 12,
     theme: "Classic studies",
     title: "Réti's miracle",
     fen: "7K/8/k1P5/7p/8/8/8/8 w - - 0 1",
