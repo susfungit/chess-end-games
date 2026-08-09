@@ -18,9 +18,12 @@
 
 import { build, choice, pawns, randInt, sample, sq } from "./base.js";
 
+// Puzzles are ordered by lesson theme; the UI renders one section per
+// contiguous `theme` value, so keep same-theme puzzles adjacent.
 const PUZZLES = [
   {
     id: 1,
+    theme: "Opposition & key squares",
     title: "King on the sixth",
     fen: "4k3/8/4K3/4P3/8/8/8/8 w - - 0 1",
     player_color: "white",
@@ -31,6 +34,7 @@ const PUZZLES = [
   },
   {
     id: 2,
+    theme: "Opposition & key squares",
     title: "Key squares",
     fen: "8/3k4/8/3K4/8/4P3/8/8 w - - 0 1",
     player_color: "white",
@@ -41,6 +45,7 @@ const PUZZLES = [
   },
   {
     id: 3,
+    theme: "Opposition & key squares",
     title: "Knight-file escort",
     fen: "6k1/8/6K1/6P1/8/8/8/8 w - - 0 1",
     player_color: "white",
@@ -51,26 +56,7 @@ const PUZZLES = [
   },
   {
     id: 4,
-    title: "Hold the draw",
-    fen: "4k3/8/8/4PK2/8/8/8/8 b - - 0 1",
-    player_color: "black",
-    goal: "draw",
-    description:
-      "White's king and pawn are advancing, but the position is a book draw. " +
-      "Defend precisely — only two of your five legal moves hold.",
-  },
-  {
-    id: 5,
-    title: "The corner fortress",
-    fen: "2k5/8/1K6/P7/8/8/8/8 b - - 0 1",
-    player_color: "black",
-    goal: "draw",
-    description:
-      "Against a rook pawn the defender draws by reaching the corner. " +
-      "Exactly one move holds here — find it.",
-  },
-  {
-    id: 6,
+    theme: "Opposition & key squares",
     title: "Escort the passer",
     fen: "8/8/8/8/8/4k3/4p3/4K3 b - - 0 1",
     player_color: "black",
@@ -80,7 +66,30 @@ const PUZZLES = [
       "Outflank with your king to force the pawn through.",
   },
   {
+    id: 5,
+    theme: "Defending the draw",
+    title: "Hold the draw",
+    fen: "4k3/8/8/4PK2/8/8/8/8 b - - 0 1",
+    player_color: "black",
+    goal: "draw",
+    description:
+      "White's king and pawn are advancing, but the position is a book draw. " +
+      "Defend precisely — only two of your five legal moves hold.",
+  },
+  {
+    id: 6,
+    theme: "Defending the draw",
+    title: "The corner fortress",
+    fen: "2k5/8/1K6/P7/8/8/8/8 b - - 0 1",
+    player_color: "black",
+    goal: "draw",
+    description:
+      "Against a rook pawn the defender draws by reaching the corner. " +
+      "Exactly one move holds here — find it.",
+  },
+  {
     id: 7,
+    theme: "Classic studies",
     title: "Réti's miracle",
     fen: "7K/8/k1P5/7p/8/8/8/8 w - - 0 1",
     player_color: "white",

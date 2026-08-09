@@ -66,6 +66,26 @@ body {
 
 #category-select:hover { border-color: var(--muted); }
 
+.mode-toggle {
+  display: flex;
+  gap: 3px;
+  background: var(--panel);
+  border-radius: 8px;
+  padding: 3px;
+  margin-top: 8px;
+}
+
+.mode-toggle button {
+  flex: 1;
+  background: transparent;
+  color: var(--muted);
+  padding: 8px;
+  border-radius: 6px;
+}
+
+.mode-toggle button:hover { filter: none; color: var(--text); }
+.mode-toggle button.active { background: var(--accent); color: #1e1b18; }
+
 .category-blurb {
   font-size: 0.72rem;
   color: var(--muted);
@@ -73,6 +93,21 @@ body {
 }
 
 #puzzle-list { list-style: none; }
+
+#puzzle-list li.theme-head {
+  background: none;
+  border: none;
+  cursor: default;
+  padding: 12px 2px 4px;
+  margin-bottom: 2px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+#puzzle-list li.theme-head:hover { border-color: transparent; }
 
 #puzzle-list li {
   background: var(--panel);
@@ -204,18 +239,6 @@ button:hover { filter: brightness(1.1); }
 button:disabled { opacity: 0.6; cursor: wait; }
 #retry-btn { background: var(--panel); color: var(--text); }
 
-.random-btn {
-  width: 100%;
-  margin-top: 4px;
-  background: var(--panel);
-  color: var(--text);
-  border: 2px solid transparent;
-  text-align: left;
-}
-
-.random-btn:hover { border-color: var(--muted); filter: none; }
-.random-btn.active { border-color: var(--accent); }
-
 .movelog-panel {
   max-height: calc(100vh - 64px);
   overflow-y: auto;
@@ -266,15 +289,10 @@ button:disabled { opacity: 0.6; cursor: wait; }
   .sidebar { display: contents; }
   .sidebar h1, .tagline, .category-label, .category-blurb { display: none; }
 
-  /* Row 1: dropdown and random button side by side */
+  /* Row 1: dropdown and mode toggle side by side */
   #category-select { grid-column: 1; order: -2; }
-  #random-btn {
-    grid-column: 2;
-    order: -2;
-    width: auto;
-    margin-top: 0;
-    white-space: nowrap;
-  }
+  .mode-toggle { grid-column: 2; order: -2; margin-top: 0; }
+  .mode-toggle button { padding: 6px 14px; }
 
   /* Row 2: the board and everything below it */
   .arena { grid-column: 1 / -1; order: -1; }

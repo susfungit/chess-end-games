@@ -20,9 +20,15 @@
       <p class="tagline">Perfect-play endgames, courtesy of the Lichess tablebase.</p>
       <label class="category-label" for="category-select">Endgame type</label>
       <select id="category-select"></select>
+      <div class="mode-toggle" id="mode-toggle">
+        <button id="lesson-btn" class="active">Lesson</button>
+        <button id="test-btn">Test</button>
+      </div>
       <p class="category-blurb" id="category-blurb"></p>
+      <p class="category-blurb" id="test-blurb" hidden>
+        Random positions across every theme — the theme is revealed when the game ends.
+      </p>
       <ul id="puzzle-list"></ul>
-      <button id="random-btn" class="random-btn">🎲 Random position</button>
     </aside>
 
     <main class="arena">
@@ -32,6 +38,7 @@
       </div>
       <div id="status" class="status"></div>
       <div class="controls">
+        <button id="random-btn" hidden>🎲 New position</button>
         <button id="retry-btn" hidden>Retry puzzle</button>
         <button id="next-btn" hidden>Next puzzle</button>
       </div>

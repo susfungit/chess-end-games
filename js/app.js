@@ -10,6 +10,7 @@ const GLYPHS = {
 const state = {
   categories: [],
   category: null,     // selected category id
+  mode: "lesson",     // "lesson" (curated, by theme) | "test" (random, theme hidden)
   puzzles: [],
   current: null,      // current puzzle object
   fen: null,
@@ -31,6 +32,9 @@ const nextBtn = document.getElementById("next-btn");
 const randomBtn = document.getElementById("random-btn");
 const categoryEl = document.getElementById("category-select");
 const blurbEl = document.getElementById("category-blurb");
+const testBlurbEl = document.getElementById("test-blurb");
+const lessonBtn = document.getElementById("lesson-btn");
+const testBtn = document.getElementById("test-btn");
 const movelogEl = document.getElementById("movelog");
 
 // Solved-state is remembered per category.
@@ -121,7 +125,17 @@ function renderBoard() {
 
 function renderPuzzleList() {
   listEl.innerHTML = "";
+  let currentTheme = null;
   for (const p of state.puzzles) {
+    if (p.theme && p.theme !== currentTheme) {
+      currentTheme = p.theme;
+      const group = state.puzzles.filter((x) => x.theme === p.theme);
+      const done = group.filter((x) => state.solved.has(solvedKey(x))).length;
+      const head = document.createElement("li");
+      head.className = "theme-head";
+      head.textContent = `${p.theme} · ${done}/${group.length}`;
+      listEl.appendChild(head);
+    }
     const li = document.createElement("li");
     li.className =
       (state.current && state.current.id === p.id ? "active " : "") +
@@ -132,7 +146,6 @@ function renderPuzzleList() {
     li.addEventListener("click", () => startPuzzle(p));
     listEl.appendChild(li);
   }
-  randomBtn.classList.toggle("active", !!state.current && state.current.id === "random");
 }
 
 function renderMoveLog() {
@@ -228,17 +241,18 @@ function applyResponse(data, from, to) {
     setStatus(data.message);
   } else {
     state.playing = false;
-    setStatus(data.message, data.status);
-    if (data.status === "success") {
-      if (state.current.id === "random") {
-        nextBtn.textContent = "🎲 New random position";
-        nextBtn.hidden = false;
-      } else {
-        state.solved.add(solvedKey(state.current));
-        nextBtn.textContent = "Next puzzle";
-        const next = state.puzzles.find((p) => !state.solved.has(solvedKey(p)));
-        nextBtn.hidden = !next;
-      }
+    let message = data.message;
+    // Test mode: the theme was hidden during play — reveal it now.
+    if (state.current.id === "random" && state.current.theme_name) {
+      message += ` This was: ${state.current.theme_name}.`;
+    }
+    setStatus(message, data.status);
+    // In test mode the 🎲 button is always visible, so no next-button needed.
+    if (state.current.id !== "random" && data.status === "success") {
+      state.solved.add(solvedKey(state.current));
+      nextBtn.textContent = "Next puzzle";
+      const next = state.puzzles.find((p) => !state.solved.has(solvedKey(p)));
+      nextBtn.hidden = !next;
     }
     retryBtn.hidden = false;
     renderPuzzleList();
@@ -287,10 +301,6 @@ async function newRandomPuzzle() {
 
 retryBtn.addEventListener("click", () => startPuzzle(state.current));
 nextBtn.addEventListener("click", () => {
-  if (state.current && state.current.id === "random") {
-    newRandomPuzzle();
-    return;
-  }
   const next = state.puzzles.find((p) => !state.solved.has(solvedKey(p)));
   if (next) startPuzzle(next);
 });
@@ -310,7 +320,8 @@ function loadCategory(id) {
   state.moveLog = [];
   retryBtn.hidden = true;
   nextBtn.hidden = true;
-  goalEl.textContent = "Pick a puzzle to begin";
+  goalEl.textContent =
+    state.mode === "test" ? "Tap 🎲 New position to test yourself" : "Pick a puzzle to begin";
   setStatus("");
   const cat = state.categories.find((c) => c.id === id);
   blurbEl.textContent = cat ? cat.description : "";
@@ -319,6 +330,17 @@ function loadCategory(id) {
   state.puzzles = getCategory(id).puzzles;
   renderPuzzleList();
   renderBoard();
+}
+
+function setMode(mode) {
+  state.mode = mode;
+  lessonBtn.classList.toggle("active", mode === "lesson");
+  testBtn.classList.toggle("active", mode === "test");
+  listEl.hidden = mode !== "lesson";
+  blurbEl.hidden = mode !== "lesson";
+  testBlurbEl.hidden = mode !== "test";
+  randomBtn.hidden = mode !== "test";
+  loadCategory(state.category);
 }
 
 (function init() {
@@ -330,7 +352,10 @@ function loadCategory(id) {
     categoryEl.appendChild(opt);
   }
   categoryEl.addEventListener("change", () => loadCategory(categoryEl.value));
-  loadCategory(state.categories[0].id);
+  lessonBtn.addEventListener("click", () => setMode("lesson"));
+  testBtn.addEventListener("click", () => setMode("test"));
+  state.category = state.categories[0].id;
+  setMode("lesson");
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});

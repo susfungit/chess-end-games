@@ -223,15 +223,19 @@ export async function randomPuzzle(category) {
   const verdict = best.goal === "win" ? `${side} can force a win` : `${side} can hold a draw`;
   return {
     id: "random",
-    title: `Random: ${themeName}`,
+    // The theme is deliberately not in the title or description — in test
+    // mode the player should recognize the pattern; the UI reveals
+    // theme_name when the game ends.
+    title: "Random position",
     theme: themeKey,
+    theme_name: themeName,
     fen: best.fen,
     player_color: playerColor,
     goal: best.goal,
     legal_moves: legalMovesUci(game),
     status: "playing",
     description:
-      `Theme: ${themeName}. The tablebase says ${verdict} — but only ` +
+      `The tablebase says ${verdict} — but only ` +
       `${best.keep} of your ${best.count} moves keep the result.`,
   };
 }

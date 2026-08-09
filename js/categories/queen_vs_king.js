@@ -11,6 +11,7 @@ import { build, choice, randInt, sq } from "./base.js";
 const PUZZLES = [
   {
     id: 1,
+    theme: "The boxing method",
     title: "The full technique",
     fen: "4k3/8/8/8/8/8/8/Q3K3 w - - 0 1",
     player_color: "white",
@@ -21,6 +22,7 @@ const PUZZLES = [
   },
   {
     id: 2,
+    theme: "The boxing method",
     title: "The knight's-move box",
     fen: "8/8/8/4k3/6Q1/8/8/K7 w - - 0 1",
     player_color: "white",
@@ -31,6 +33,7 @@ const PUZZLES = [
   },
   {
     id: 3,
+    theme: "The boxing method",
     title: "King support",
     fen: "8/3k4/5Q2/8/8/8/8/4K3 w - - 0 1",
     player_color: "white",
@@ -41,6 +44,7 @@ const PUZZLES = [
   },
   {
     id: 4,
+    theme: "Stalemate awareness",
     title: "The stalemate trap",
     fen: "k7/8/2KQ4/8/8/8/8/8 w - - 0 1",
     player_color: "white",
@@ -51,6 +55,7 @@ const PUZZLES = [
   },
   {
     id: 5,
+    theme: "The finish",
     title: "Clean finish",
     fen: "8/8/8/8/8/6K1/Q7/7k w - - 0 1",
     player_color: "white",
