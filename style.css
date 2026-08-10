@@ -109,6 +109,12 @@ body {
 
 #puzzle-list li.theme-head:hover { border-color: transparent; }
 
+@keyframes flash-head {
+  0%, 100% { color: var(--muted); }
+  25%, 75% { color: var(--accent); }
+}
+#puzzle-list li.theme-head.flash { animation: flash-head 1s ease-in-out 2; }
+
 #puzzle-list li {
   background: var(--panel);
   border-radius: 8px;

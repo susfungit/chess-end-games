@@ -311,19 +311,21 @@ function freeForAll() {
   return build(wk, bk, pawns(picked.slice(0, wp)), pawns(picked.slice(wp)));
 }
 
+// Fourth element: the curated lesson section this theme corresponds to
+// (used by the "review this lesson" link after a test), or null if none.
 const THEMES = [
-  ["opposition", "Opposition", opposition],
-  ["distant-opposition", "Distant opposition", distantOpposition],
-  ["king-in-front", "King in front of the pawn", kingInFront],
-  ["shouldering", "Shouldering", shouldering],
-  ["protected-passer", "Protected passed pawn", protectedPasser],
-  ["connected-passers", "Connected passed pawns", connectedPassers],
-  ["separated-passers", "Separated passed pawns", separatedPassers],
-  ["outside-passer", "Outside passed pawn", outsidePasser],
-  ["breakthrough", "Pawn breakthrough", breakthrough],
-  ["spare-tempo", "Reserve tempo", spareTempo],
-  ["zugzwang", "Zugzwang & triangulation", zugzwang],
-  ["free", "Anything goes", freeForAll],
+  ["opposition", "Opposition", opposition, "Opposition & key squares"],
+  ["distant-opposition", "Distant opposition", distantOpposition, "Opposition & key squares"],
+  ["king-in-front", "King in front of the pawn", kingInFront, "Opposition & key squares"],
+  ["shouldering", "Shouldering", shouldering, "Opposition & key squares"],
+  ["protected-passer", "Protected passed pawn", protectedPasser, null],
+  ["connected-passers", "Connected passed pawns", connectedPassers, null],
+  ["separated-passers", "Separated passed pawns", separatedPassers, "The rule of the square"],
+  ["outside-passer", "Outside passed pawn", outsidePasser, null],
+  ["breakthrough", "Pawn breakthrough", breakthrough, null],
+  ["spare-tempo", "Reserve tempo", spareTempo, "Triangulation"],
+  ["zugzwang", "Zugzwang & triangulation", zugzwang, "Triangulation"],
+  ["free", "Anything goes", freeForAll, null],
 ];
 
 // ---------- category-specific game logic ----------

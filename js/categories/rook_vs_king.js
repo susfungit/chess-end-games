@@ -110,11 +110,11 @@ function closeQuarters() {
 }
 
 const THEMES = [
-  ["boxing", "The box method", boxing],
-  ["opposition-tempo", "Opposition & tempo", oppositionTempo],
-  ["king-chases-rook", "Rook under attack", kingChasesRook],
-  ["edge-hunt", "Drive to the edge", edgeHunt],
-  ["free", "Anything goes", closeQuarters],
+  ["boxing", "The box method", boxing, "The box method"],
+  ["opposition-tempo", "Opposition & tempo", oppositionTempo, "Opposition & tempo"],
+  ["king-chases-rook", "Rook under attack", kingChasesRook, "Opposition & tempo"],
+  ["edge-hunt", "Drive to the edge", edgeHunt, "The box method"],
+  ["free", "Anything goes", closeQuarters, null],
 ];
 
 export const CATEGORY = {

@@ -120,11 +120,11 @@ function freeForAll() {
 }
 
 const THEMES = [
-  ["lucena", "Lucena: pawn on the brink", lucena],
-  ["philidor", "Philidor: blockade & defend", philidor],
-  ["cut-off", "The cut-off king", cutOff],
-  ["behind-the-pawn", "Rooks behind the passer", behindThePawn],
-  ["free", "Anything goes", freeForAll],
+  ["lucena", "Lucena: pawn on the brink", lucena, "The Lucena win"],
+  ["philidor", "Philidor: blockade & defend", philidor, "The Philidor draw"],
+  ["cut-off", "The cut-off king", cutOff, null],
+  ["behind-the-pawn", "Rooks behind the passer", behindThePawn, null],
+  ["free", "Anything goes", freeForAll, null],
 ];
 
 // ---------- category-specific game logic ----------

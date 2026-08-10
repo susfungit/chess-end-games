@@ -32,6 +32,7 @@ const retryBtn = document.getElementById("retry-btn");
 const nextBtn = document.getElementById("next-btn");
 const randomBtn = document.getElementById("random-btn");
 const hintBtn = document.getElementById("hint-btn");
+const reviewBtn = document.getElementById("review-btn");
 const categoryEl = document.getElementById("category-select");
 const blurbEl = document.getElementById("category-blurb");
 const testBlurbEl = document.getElementById("test-blurb");
@@ -301,6 +302,17 @@ function applyResponse(data, from, to) {
       message += ` This was: ${state.current.theme_name}.`;
     }
     setStatus(message, data.status);
+    // Failed (or finished) a test whose theme has a lesson section? Offer to
+    // jump there — fail, learn, retest.
+    if (
+      state.current.id === "random" &&
+      state.current.lesson_theme &&
+      state.puzzles.some((p) => p.theme === state.current.lesson_theme)
+    ) {
+      reviewBtn.textContent = `📖 Review: ${state.current.lesson_theme}`;
+      reviewBtn.dataset.theme = state.current.lesson_theme;
+      reviewBtn.hidden = false;
+    }
     // In test mode the 🎲 button is always visible, so no next-button needed.
     if (state.current.id !== "random" && data.status === "success") {
       state.solved.add(solvedKey(state.current));
@@ -323,6 +335,7 @@ function startPuzzle(puzzle) {
   state.checkSquare = null;
   retryBtn.hidden = true;
   nextBtn.hidden = true;
+  reviewBtn.hidden = true;
   resetHint();
   hintBtn.hidden = false;
   renderMoveLog();
@@ -363,6 +376,18 @@ nextBtn.addEventListener("click", () => {
 });
 randomBtn.addEventListener("click", newRandomPuzzle);
 hintBtn.addEventListener("click", onHint);
+reviewBtn.addEventListener("click", () => {
+  const theme = reviewBtn.dataset.theme;
+  setMode("lesson");
+  const head = [...listEl.querySelectorAll("li.theme-head")].find((h) =>
+    h.textContent.startsWith(theme)
+  );
+  if (head) {
+    head.scrollIntoView({ behavior: "smooth", block: "center" });
+    head.classList.add("flash");
+    setTimeout(() => head.classList.remove("flash"), 2000);
+  }
+});
 
 // ---------- init ----------
 
@@ -378,6 +403,7 @@ function loadCategory(id) {
   state.moveLog = [];
   retryBtn.hidden = true;
   nextBtn.hidden = true;
+  reviewBtn.hidden = true;
   resetHint();
   hintBtn.hidden = true;
   goalEl.textContent =

@@ -216,7 +216,9 @@ export async function randomPuzzle(category) {
   // immediately. Categories where most moves keep the win (e.g. KQ vs K) set
   // a lower bar so generation doesn't exhaust all attempts every time.
   const spoilTarget = category.spoilTarget ?? 0.4;
-  const [themeKey, themeName, generator] = choice(category.themes);
+  // Theme entries: [key, name, generator, lessonTheme?] — lessonTheme names
+  // the curated lesson section this random theme corresponds to, if any.
+  const [themeKey, themeName, generator, lessonTheme] = choice(category.themes);
 
   let best = null; // {score, fen, goal, keep, count}
   for (let i = 0; i < 20; i++) {
@@ -259,6 +261,7 @@ export async function randomPuzzle(category) {
     title: "Random position",
     theme: themeKey,
     theme_name: themeName,
+    lesson_theme: lessonTheme || null,
     fen: best.fen,
     player_color: playerColor,
     goal: best.goal,
